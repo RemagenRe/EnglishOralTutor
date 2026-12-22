@@ -2,7 +2,7 @@
 
 Windows 桌面端一对一英语口语陪练：手动录音发送，LLM英语口语陪练用英文（或双语）回复并朗读，实时双语字幕，右侧给出纠错、更地道的说法、词搭拓展与跟读参考音素，结束时归档成 Markdown。
 
-语音识别、朗读、音素对齐在本机离线运行（ONNX CPU，不需要 Python、CUDA 或 Docker）；转写后的文本发给你配置的 LLM 接口（官方或中转均可，Key 用 Windows DPAPI 加密保存）。
+识别、朗读、音素对齐在本机离线运行（ONNX CPU）；转写后的文本发给你配置的 LLM 接口，Key 用 Windows DPAPI 加密保存。
 
 当前版本 **1.0.0**，Windows x64。用法见 [docs/USAGE.md](docs/USAGE.md)。
 
@@ -12,9 +12,9 @@ Windows 桌面端一对一英语口语陪练：手动录音发送，LLM英语口
 - 识别：qwen3-asr 0.6b（中英混说，长录音自动分块）；Whisper-tiny 做语种纠正。
 - 对话：9 个主题 × 3 种模式（主题教学 / 自由对话 / 面试模拟）× 难度 A2–C1；AI 先开口，卡壳时点「不会说」给中文提示。
 - 反馈：句子分析、纠错、更地道的说法、发音参考、词搭与表达拓展；教学强度可选（强化 / 平衡 / 轻量）。
-- 跟读：16 组最小对立词，先听示范（0.7 倍速，词间 0.7 s）再跟读，本机音素对齐给参考音素；ASR 文本与目标词不一致时只提示「候选」，完全对不上请你重读。
+- 跟读：16 组最小对立词，听示范（0.7 倍速，词间 0.7 s）后跟读，本机音素对齐给参考音素。
 - 语音：英文 Kokoro（54 音色）/ Piper / MeloTTS / Matcha 统一音色 / 本地 HTTP（GPT-SoVITS）/ 系统语音；中文 Theresa / AISHELL3（175 音色）/ Chaowen / Kokoro 中文；可调语速、中英切换停顿、中文柔化。
-- API 档位：多档位（官方 / 中转）管理、测试连接、获取模型列表、额外请求参数与请求头。
+- API 档位：多档位管理、测试连接、获取模型列表、额外请求参数与请求头。
 - 其它：Markdown 归档与最近会话、暗色/亮色主题、性能模式与朗读缓存、离线模型管理。
 
 ## 下载与安装
@@ -36,11 +36,11 @@ Windows 桌面端一对一英语口语陪练：手动录音发送，LLM英语口
 | `models-vits-piper-en_US-lessac-medium.zip` | 64 MiB | 可选，轻量英文 |
 | `SHA256SUMS.txt` | 1 KB | 校验用 |
 
-1. 把下载的资产放在同一个文件夹，运行 `EnglishOralTutor-Setup-<版本>.exe` 安装（未签名；SmartScreen 提示时点「更多信息 → 仍要运行」）。
+1. 把下载的资产放在同一个文件夹，运行 `EnglishOralTutor-Setup-<版本>.exe` 安装（未签名，SmartScreen 提示时点「更多信息 → 仍要运行」）。
 2. 运行 `install-models.bat`：把同目录（及 `zips\`）里所有 `models-*.zip` 解压到 `%APPDATA%\english-oral-tutor\models`，结束后提示必需模型是否齐全。
 3. 启动 EnglishOralTutor →「设置 → API 档位」填 Base URL / 模型 / API Key（官方例 `https://api.deepseek.com/v1` + `deepseek-flash`）→ 保存 → 左侧「开始/重开」。
 
-或者克隆源码后用脚本拉取模型并校验：
+也可以克隆源码后用脚本拉取模型：
 
 ```powershell
 git clone https://github.com/RemagenRe/EnglishOralTutor.git
@@ -48,8 +48,6 @@ cd EnglishOralTutor
 powershell -ExecutionPolicy Bypass -File scripts\download-models.ps1 -Repo RemagenRe/EnglishOralTutor -Tag v1.0.0 -Set core   # 必需模型
 powershell -ExecutionPolicy Bypass -File scripts\download-models.ps1 -Repo RemagenRe/EnglishOralTutor -Tag v1.0.0 -Set all    # 含可选模型
 ```
-
-下载后可用 `SHA256SUMS.txt` 校验（`Get-FileHash`）。
 
 ## 语音切换
 
@@ -74,9 +72,8 @@ npm run dist      # 打包 NSIS 安装包到 release\
 ```
 
 - `package.json` 的 `build.extraResources` 从 `C:/Program Files/nodejs/node.exe` 复制 Node 运行时（音素 worker 用），Node 装在别处时改这一行。
-- 下载 Electron / electron-builder 二进制较慢时，可设 `ELECTRON_MIRROR`、`ELECTRON_BUILDER_BINARIES_MIRROR`。
 - 模型默认在 `%APPDATA%\english-oral-tutor\models`，也可放在程序目录旁的 `models\`。
-- `--qa-text`、`--qa-tts`、`--qa-phoneme`、`--qa-lang` 验收模式需要已配置的 API 档位与对应模型；音素/识别类还需要 `testdata/speech1.wav`（不入库）。
+- `--qa-text`、`--qa-tts`、`--qa-phoneme`、`--qa-lang` 验收模式需要已配置的 API 档位与对应模型；音素/识别类还需要 `testdata/speech1.wav`。
 
 ## 目录结构
 
