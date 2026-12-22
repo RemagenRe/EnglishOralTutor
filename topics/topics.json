@@ -1,0 +1,56 @@
+[
+  {
+    "id": "free",
+    "name": "自由聊天",
+    "goal": "不限主题，想到什么聊什么",
+    "opening": "Hi! What would you like to talk about today?"
+  },
+  {
+    "id": "hobbies",
+    "name": "兴趣爱好",
+    "goal": "介绍兴趣与原因",
+    "opening": "What is something you enjoy doing in your free time?"
+  },
+  {
+    "id": "travel",
+    "name": "旅行",
+    "goal": "描述行程和文化体验",
+    "opening": "Where would you like to travel next?"
+  },
+  {
+    "id": "geography",
+    "name": "人文地理",
+    "goal": "比较城市与文化",
+    "opening": "What makes your hometown unique?"
+  },
+  {
+    "id": "work",
+    "name": "职场交流",
+    "goal": "表达工作任务和观点",
+    "opening": "What is a typical day at work like for you?"
+  },
+  {
+    "id": "interview",
+    "name": "面试模拟",
+    "goal": "有条理地回答并接受追问",
+    "opening": "Could you introduce yourself briefly?"
+  },
+  {
+    "id": "science",
+    "name": "科研与技术",
+    "goal": "解释研究和技术概念",
+    "opening": "What problem are you currently working on?"
+  },
+  {
+    "id": "news",
+    "name": "社会话题",
+    "goal": "表达观点、原因和例子",
+    "opening": "What is a topic you have been thinking about recently?"
+  },
+  {
+    "id": "daily",
+    "name": "日常生活",
+    "goal": "自然叙述日常经历",
+    "opening": "How was your day?"
+  }
+]

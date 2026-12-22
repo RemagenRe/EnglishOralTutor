@@ -1,0 +1,22 @@
+# 依赖与构建产物
+node_modules/
+dist-core/
+dist-ui/
+release/
+
+# 本地运行/调试数据（不要提交）
+.env*
+*.log
+db/
+testdata/
+*.7z
+
+# 模型不进仓库（用 GitHub Release 的模型 zip 安装到 %APPDATA%\english-oral-tutor\models）
+models/
+*.onnx
+
+# 验收/调试导出的会话表格（可能含本机路径或用户数据）
+qa/results-*.csv
+installed-qa-*.csv
+e2e-*.txt
+qa-*.txt

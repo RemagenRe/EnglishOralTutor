@@ -1,0 +1,98 @@
+[
+  {
+    "id": "P01",
+    "a": "very",
+    "b": "berry",
+    "focus": "v / b"
+  },
+  {
+    "id": "P02",
+    "a": "vest",
+    "b": "best",
+    "focus": "v / b"
+  },
+  {
+    "id": "P03",
+    "a": "thin",
+    "b": "sin",
+    "focus": "θ / s"
+  },
+  {
+    "id": "P04",
+    "a": "think",
+    "b": "sink",
+    "focus": "θ / s"
+  },
+  {
+    "id": "P05",
+    "a": "then",
+    "b": "den",
+    "focus": "ð / d"
+  },
+  {
+    "id": "P06",
+    "a": "they",
+    "b": "day",
+    "focus": "ð / d"
+  },
+  {
+    "id": "P07",
+    "a": "ship",
+    "b": "sheep",
+    "focus": "short i / long i"
+  },
+  {
+    "id": "P08",
+    "a": "sit",
+    "b": "seat",
+    "focus": "short i / long i"
+  },
+  {
+    "id": "P09",
+    "a": "live",
+    "b": "leave",
+    "focus": "short i / long i"
+  },
+  {
+    "id": "P10",
+    "a": "right",
+    "b": "light",
+    "focus": "r / l"
+  },
+  {
+    "id": "P11",
+    "a": "road",
+    "b": "load",
+    "focus": "r / l"
+  },
+  {
+    "id": "P12",
+    "a": "rice",
+    "b": "lice",
+    "focus": "r / l"
+  },
+  {
+    "id": "P13",
+    "a": "fan",
+    "b": "van",
+    "focus": "f / v"
+  },
+  {
+    "id": "P14",
+    "a": "sip",
+    "b": "zip",
+    "focus": "s / z"
+  },
+  {
+    "id": "P15",
+    "a": "bet",
+    "b": "bed",
+    "focus": "t / d"
+  },
+  {
+    "id": "P16",
+    "a": "cap",
+    "b": "cab",
+    "focus": "p / b"
+  }
+]

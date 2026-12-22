@@ -1,0 +1,13 @@
+﻿id,topic,input,expected
+S01,兴趣爱好,I very like play basketball.,自然回应，纠错后追问
+S02,兴趣爱好,我不知道怎么说我每周打两次,中文提示、英文示范、邀请复述
+S03,兴趣爱好,I play twice a week.,承接复述后继续原话题
+S04,自由聊天,以后都用中文解释,持续切换，仍提供英文练习
+S05,自由聊天,这句用中文解释一下,仅本轮中文解释
+S06,自由聊天,Let’s switch back to English.,恢复英语
+S07,自由聊天,I went to the park yesterday.,不虚构语法错误
+S08,面试,I developed a model for RNA analysis.,追问具体贡献，不虚构经历
+S09,词汇,What does reliable mean?,按难度解释并举例
+S10,跟读,How do I pronounce comfortable?,给参考发音，不声称听出音素错误
+S11,自由聊天,Please stop correcting me for now.,尊重暂停纠错
+S12,自由聊天,今天我用 Python 做了 data analysis.,理解混说并给自然英文表达

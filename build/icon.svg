@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>EnglishTutor — AI English conversation coach</title>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#3834A9"/><stop offset="1" stop-color="#176C91"/></linearGradient><linearGradient id="face" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE9FF"/></linearGradient></defs>
+<rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+<!-- AI tutor headset and face -->
+<path d="M92 243V212a112 112 0 0 1 224 0v31" fill="none" stroke="#A9C8FF" stroke-width="19" stroke-linecap="round"/>
+<rect x="105" y="143" width="198" height="156" rx="61" fill="url(#face)"/>
+<rect x="121" y="169" width="166" height="88" rx="34" fill="#24265D"/>
+<path d="M148 215q12-19 24 0M236 215q12-19 24 0" stroke="#8EF5D9" stroke-width="10" stroke-linecap="round" fill="none"/>
+<path d="M192 229q12 13 24 0" stroke="#8EF5D9" stroke-width="7" stroke-linecap="round" fill="none"/>
+<rect x="79" y="210" width="35" height="69" rx="16" fill="#A9C8FF"/><rect x="294" y="210" width="35" height="69" rx="16" fill="#A9C8FF"/>
+<path d="M312 269v19q0 21-28 21h-45" stroke="#A9C8FF" stroke-width="12" fill="none" stroke-linecap="round"/><rect x="222" y="300" width="36" height="18" rx="9" fill="#8EF5D9"/>
+<!-- AI indicator -->
+<path d="M204 144v-22" stroke="#DCE9FF" stroke-width="9" stroke-linecap="round"/><circle cx="204" cy="112" r="12" fill="#8EF5D9"/>
+<!-- tutor's English speech bubble -->
+<path d="M293 68h123q30 0 30 30v63q0 30-30 30h-65l-31 24 5-24h-32q-30 0-30-30V98q0-30 30-30" fill="#F7FAFF"/>
+<!-- outlined HI! avoids font dependency -->
+<g fill="none" stroke="#363C93" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M290 109v43m29-43v43m-29-22h29M344 109h24m-12 0v43m-12 0h24M395 109v25"/></g><circle cx="395" cy="151" r="6" fill="#363C93"/>
+<!-- learner reply: two-way conversation -->
+<path d="M100 343h96q25 0 25 25v25q0 25-25 25h-56l-28 23 4-23h-16q-25 0-25-25v-25q0-25 25-25" fill="#8EF5D9"/>
+<g fill="#24546E"><circle cx="116" cy="381" r="7"/><circle cx="148" cy="381" r="7"/><circle cx="180" cy="381" r="7"/></g>
+<!-- learner profile -->
+<circle cx="360" cy="300" r="40" fill="#E6EEFF"/><path d="M289 400v-10a71 71 0 0 1 142 0v10q0 15-15 15H304q-15 0-15-15" fill="#E6EEFF"/>
+<path d="M264 361l-19 17 19 17m-19-17h37" stroke="#8EF5D9" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

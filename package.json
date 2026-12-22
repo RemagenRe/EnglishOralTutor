@@ -1,0 +1,112 @@
+{
+  "name": "english-oral-tutor",
+  "version": "1.0.0",
+  "description": "English Oral Tutor - 本地离线的 AI 一对一口语陪练（Windows 桌面端）",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "core:build": "tsc -p tsconfig.core.json",
+    "test": "npm run core:build && node --test tests/core.test.mjs tests/turn.test.mjs tests/pronunciation.test.mjs",
+    "qa:perf": "electron . --qa-perf",
+    "build": "npm run core:build && vite build",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "onnxruntime-node": "^1.31.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sherpa-onnx-node": "^1.13.4",
+    "sherpa-onnx-node2": "npm:sherpa-onnx-node@^2.0.4"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "electron": "^43.0.0",
+    "electron-builder": "^26.0.12",
+    "typescript": "^5.8.3",
+    "vite": "^7.0.0"
+  },
+  "build": {
+    "appId": "app.englishtutor",
+    "productName": "EnglishOralTutor",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist-ui/**",
+      "dist-core/**",
+      "electron/**",
+      "prompts/**",
+      "topics/**",
+      "qa/**",
+      "pronunciation/**",
+      "package.json",
+      "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/linux/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**"
+    ],
+    "extraResources": [
+      {
+        "from": "C:/Program Files/nodejs/node.exe",
+        "to": "node/node.exe"
+      },
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      },
+      {
+        "from": "build/icon.ico",
+        "to": "icon.ico"
+      }
+    ],
+    "asarUnpack": [
+      "electron/tts-worker.cjs",
+      "electron/phoneme-worker.cjs",
+      "node_modules/sherpa-onnx-node/**",
+      "node_modules/sherpa-onnx-*/**",
+      "node_modules/onnxruntime-node/**",
+      "node_modules/onnxruntime-common/**",
+      "node_modules/adm-zip/**",
+      "node_modules/global-agent/**",
+      "node_modules/boolean/**",
+      "node_modules/es6-error/**",
+      "node_modules/matcher/**",
+      "node_modules/escape-string-regexp/**",
+      "node_modules/roarr/**",
+      "node_modules/detect-node/**",
+      "node_modules/globalthis/**",
+      "node_modules/define-properties/**",
+      "node_modules/define-data-property/**",
+      "node_modules/es-define-property/**",
+      "node_modules/es-errors/**",
+      "node_modules/gopd/**",
+      "node_modules/has-property-descriptors/**",
+      "node_modules/object-keys/**",
+      "node_modules/json-stringify-safe/**",
+      "node_modules/semver-compare/**",
+      "node_modules/sprintf-js/**",
+      "node_modules/semver/**",
+      "node_modules/serialize-error/**",
+      "node_modules/type-fest/**"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "EnglishOralTutor",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
+    }
+  }
+}
