@@ -302,8 +302,8 @@ export function assessPronunciation(input: AssessInput): AssessResult {
   const { manifest, quality, reference, calibration, audioHash, turnId, contentsConfirmed } = input;
   if (!contentsConfirmed) return unavailable('reference not confirmed');
   if (!quality || !Number.isFinite(quality.seconds) || quality.seconds <= 0 || quality.seconds > 10
-    || !Number.isFinite(quality.rms) || quality.rms < 0.001
-    || !Number.isFinite(quality.clippedRatio) || quality.clippedRatio < 0 || quality.clippedRatio > 0.01) {
+    || !Number.isFinite(quality.rms) || quality.rms < 0.003
+    || !Number.isFinite(quality.clippedRatio) || quality.clippedRatio < 0 || quality.clippedRatio > 0.02) {
     return unavailable('recording quality insufficient');
   }
   if (!audioHash || !turnId || !manifest.modelSha256 || !Array.isArray(reference) || !reference.length) return unavailable('missing provenance');
@@ -361,20 +361,29 @@ export interface LexiconFile {
 }
 
 /**
- * 跟读内容检查（只用于避免把完全无关的句子硬对齐）：
- * - exact：ASR 听到了至少一个参考词；
- * - lenient：ASR 英文词数与参考词数差 ≤1（容许 vest best 被识别成 West Burst 这类替换）；
- * - translit：ASR 把英文读法转写成了中文（如 very berry → 威利·贝瑞），汉字数不超过参考词数×3；
- * - mismatch：完全不相关（例如长中文句子），拒评。
+ * 跟读内容检查：整词边界 + 顺序匹配（只用于避免把无关句子或错序内容硬对齐）。
+ * - exact：参考词按顺序出现在 ASR 词序列里（整词，非子串）；
+ * - lenient：参考词未全部出现，但英文词数与参考词数差 ≤1（如 vest best 被识别成 West Burst）→ 只给候选；
+ * - translit：ASR 把英文读法转写成了中文（very berry → 威利·贝瑞），汉字数不超过参考词数×3 → 只给候选；
+ * - mismatch：完全不相关、词序颠倒（berry very vs very berry）或漏词后空着 → 拒评/请重读。
  */
 export function checkContent(asrText: string, refWords: string[]): 'exact' | 'lenient' | 'translit' | 'mismatch' {
   const text = String(asrText || '');
   const ref = [...new Set((refWords || []).map((w) => String(w).toLowerCase()).filter(Boolean))];
   if (!ref.length) return 'mismatch';
-  const asr = text.toLowerCase().match(/[a-z']+/g) || [];
+  const asr = text.toLowerCase().match(/[a-z]+(?:'[a-z]+)*/g) || [];
+  if (!asr.length) {
+    const han = (text.match(/\p{Script=Han}/gu) || []).length;
+    return han >= 1 && han <= ref.length * 3 ? 'translit' : 'mismatch';
+  }
+  // 顺序匹配：整词相等才计一个；参考词必须按顺序出现。
+  let at = 0;
+  for (const w of asr) if (at < ref.length && w === ref[at]) at += 1;
+  if (at === ref.length) return 'exact';
+  // 参考词都在但顺序不对（berry very vs very berry）：不通过。
   const set = new Set(asr);
-  if (ref.some((w) => set.has(w))) return 'exact';
-  if (asr.length > 0 && Math.abs(asr.length - ref.length) <= 1) return 'lenient';
+  if (ref.every((w) => set.has(w))) return 'mismatch';
+  if (Math.abs(asr.length - ref.length) <= 1) return 'lenient';
   const han = (text.match(/\p{Script=Han}/gu) || []).length;
   if (han >= 1 && han <= ref.length * 3) return 'translit';
   return 'mismatch';

@@ -131,6 +131,10 @@ export interface AppSettings {
   ttsHttpVoice: string;
   ttsHttpRefAudio: string;
   ttsHttpPromptText: string;
+  /** 参考音频语言（独立于朗读文本，zh / en / ja），不再跟随朗读文本。 */
+  ttsHttpPromptLang: string;
+  /** 朗读文本语言：auto 按文本判断；zh / en 强制。 */
+  ttsHttpTextLang: 'auto' | 'zh' | 'en';
   /** Kokoro 多语言模型目录与音色编号（0–53）。 */
   kokoroDir: string;
   kokoroModel: 'v1_0' | 'v1_1';

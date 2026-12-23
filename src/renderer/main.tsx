@@ -2162,6 +2162,26 @@ function SettingsPanel(props: {
                             placeholder="参考音频的逐字文本"
                           />
                         </label>
+                        <label className="field">参考音频语言
+                          <select
+                            value={config.settings.ttsHttpPromptLang || 'zh'}
+                            onChange={(e) => void onSaveSettings({ ttsHttpPromptLang: e.target.value })}
+                          >
+                            <option value="zh">中文（zh）</option>
+                            <option value="en">英文（en）</option>
+                            <option value="ja">日文（ja）</option>
+                          </select>
+                        </label>
+                        <label className="field">朗读文本语言
+                          <select
+                            value={config.settings.ttsHttpTextLang || 'auto'}
+                            onChange={(e) => void onSaveSettings({ ttsHttpTextLang: e.target.value as AppSettings['ttsHttpTextLang'] })}
+                          >
+                            <option value="auto">自动（按文本判断）</option>
+                            <option value="zh">中文（zh）</option>
+                            <option value="en">英文（en）</option>
+                          </select>
+                        </label>
                       </>
                     )}
                   </div>

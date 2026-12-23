@@ -33,7 +33,9 @@ export interface RelangPick {
   needsConfirm: boolean;
 }
 
-/** 根据 LID 与强制英文结果决定最终文本；只接受「汉字更少且非空」的重跑结果，且 LID=en 才自动采用。 */
+/** 根据 LID 与强制英文结果决定最终文本；只接受「汉字更少且非空」的重跑结果。
+ *  原识别同时含汉字与拉丁字母（中英混说）时，LID 只是整句提示，不能单独作为丢掉汉字的依据 → 只给候选。
+ *  只有 LID 明确为 en 且原识别是纯中文时，才自动采用重跑结果。 */
 export function chooseRelanged(autoText: string, lidLang: string, forcedText: string): RelangPick {
   const keep: RelangPick = { text: autoText, relanged: false, candidate: '', needsConfirm: false };
   const autoHan = hanCount(autoText);
@@ -42,6 +44,7 @@ export function chooseRelanged(autoText: string, lidLang: string, forcedText: st
   const forced = String(forcedText || '').trim();
   if (!forced) return keep;
   if (hanCount(forced) >= autoHan) return keep;
+  if (latinCount(autoText) > 0) return { text: autoText, relanged: false, candidate: forced, needsConfirm: true };
   if (lidLang === 'en') return { text: forced, relanged: true, candidate: forced, needsConfirm: false };
   return { text: autoText, relanged: false, candidate: forced, needsConfirm: true };
 }

@@ -125,11 +125,34 @@ test('pron: 解码过冲/NaN 的 PCM 被 clamp 后不再 bad PCM', async () => {
 test('pron: 内容检查（exact/lenient/translit/mismatch）', async () => {
   const { checkContent } = await import('../dist-core/pronunciation.js');
   assert.equal(checkContent('very berry', ['very', 'berry']), 'exact');
+  assert.equal(checkContent('I say very berry', ['very', 'berry']), 'exact');
   assert.equal(checkContent('West Burst', ['vest', 'best']), 'lenient');
   assert.equal(checkContent('威利·贝瑞。', ['very', 'berry']), 'translit');
   assert.equal(checkContent('今天天气非常好我们一起去公园玩吧', ['very', 'berry']), 'mismatch');
   assert.equal(checkContent('', ['very']), 'mismatch');
   assert.equal(checkContent('berry', ['very']), 'lenient');
+  // 词序颠倒 / 漏词：不确认（candidate 或直接 retry）
+  assert.equal(checkContent('berry very', ['very', 'berry']), 'mismatch');
+  assert.equal(checkContent('very', ['very', 'berry']), 'lenient');
+  assert.equal(checkContent('he is', ['the', 'island']), 'lenient');
+  assert.equal(checkContent('very berry extra', ['very', 'berry']), 'exact');
+  assert.equal(checkContent('a b c d very berry', ['very', 'berry']), 'exact');
+  assert.equal(checkContent('completely unrelated words here', ['very', 'berry']), 'mismatch');
+});
+
+test('pron: 质量门槛（rms≥0.003、削波<2%）', async () => {
+  const { assessPronunciation } = await import('../dist-core/pronunciation.js');
+  assert.equal(assessPronunciation({ ...req, quality: { ...req.quality, rms: 0.002 } }).status, 'unavailable');
+  assert.equal(assessPronunciation({ ...req, quality: { ...req.quality, clippedRatio: 0.019 } }).status, 'research_only');
+  assert.equal(assessPronunciation({ ...req, quality: { ...req.quality, clippedRatio: 0.021 } }).status, 'unavailable');
+});
+
+test('asrlang: 中英混说的原识别只给候选，不丢汉字', () => {
+  const r = chooseRelanged('我用 Python 做数据处理。', 'en', 'I use Python for data processing.');
+  assert.equal(r.relanged, false);
+  assert.equal(r.text, '我用 Python 做数据处理。');
+  assert.equal(r.candidate, 'I use Python for data processing.');
+  assert.equal(r.needsConfirm, true);
 });
 import { hanCount, latinCount, lidToHint, chooseRelanged } from '../dist-core/asrlang.js';
 

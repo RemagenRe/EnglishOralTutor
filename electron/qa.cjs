@@ -135,7 +135,7 @@ async function runTtsTexts({ appDir, qaDir, say, log }) {
       const rtf = audioSeconds > 0 ? ms / 1000 / audioSeconds : NaN;
       record.value = Number.isFinite(rtf) ? rtf.toFixed(3) : 'n/a';
       record.status = 'PASS';
-      record.notes = `audio=${audioSeconds.toFixed(2)}s voice=${res.voice || ''}`;
+      record.notes = `audio=${audioSeconds.toFixed(2)}s voice=${res.voice || ''} route=${res.route || (res.mixedBlocks ? 'split' : 'classic')}${res.degraded ? ` degraded=${res.degraded}` : ''}${res.mixedBlocks ? ` blocks=${res.mixedBlocks}` : ''}`;
       record.evidence_path = file;
       log(`QA_TTS tts-${row.id} OK rtf=${record.value} audio=${record.notes}`);
     } else {

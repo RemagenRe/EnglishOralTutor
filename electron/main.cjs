@@ -52,6 +52,9 @@ function defaultConfig() {
       ttsHttpVoice: '',
       ttsHttpRefAudio: '',
       ttsHttpPromptText: '',
+      // 参考音频语言单独配置（不再跟随朗读文本）；朗读文本语言 auto 时按文本判断。
+      ttsHttpPromptLang: 'zh',
+      ttsHttpTextLang: 'auto',
       kokoroDir: '',
       kokoroModel: 'v1_0',
       matchaDir: '',
@@ -2452,16 +2455,43 @@ ipcMain.handle('env:check', (event) => {
   };
 });
 
+/** 文本语种：zh / en / mixed（同时含汉字与拉丁字母）。 */
+function textLangOf(text) {
+  const han = /\p{Script=Han}/u.test(text);
+  if (!han) return 'en';
+  return /[A-Za-z]/.test(text) ? 'mixed' : 'zh';
+}
+
+/** 本地 HTTP TTS 只允许回环地址（literal 127.0.0.1 / localhost / ::1），不靠 DNS 判断。 */
+function assertLoopbackUrl(raw) {
+  let u;
+  try { u = new URL(raw); } catch { throw new Error('本地 TTS 地址无效'); }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('本地 TTS 地址只支持 http/https');
+  const host = u.hostname.toLowerCase();
+  if (!(host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]')) {
+    throw new Error(`本地 TTS 只允许 127.0.0.1 / localhost / ::1，当前是 ${u.hostname}`);
+  }
+  return u;
+}
+
 /**
  * 本地 HTTP TTS：给「本机跑的 GPT-SoVITS / MamboTTS / 任意 OpenAI 兼容 TTS 服务」用。
- * 只连 localhost，不产生外网流量；失败时上层会回退 piper 或系统语音。
+ * 只连回环地址，禁止重定向；文本语言与参考音频语言分开配置（参考音频语言不再跟随朗读文本）。
+ * 失败时上层回退到 CPU 走同一套路由（不会把混句整句塞给只支持英文的引擎）。
  */
 async function httpTts(text, speed) {
   const s = loadConfig().settings;
   const base = String(s.ttsHttpUrl || '').trim().replace(/\/+$/, '');
   if (!base) throw new Error('未配置本地 TTS 地址');
+  assertLoopbackUrl(base);
   const mode = String(s.ttsHttpMode || 'gsv');
-  const lang = /\p{Script=Han}/u.test(text) ? 'zh' : 'en';
+  const textMode = textLangOf(text);
+  const prefLang = String(s.ttsHttpTextLang || 'auto');
+  const lang = prefLang === 'zh' || prefLang === 'en' ? prefLang : textMode;
+  // api_v2 的 text_lang 没有 auto 的老版本：混句按 zh 发送（中文模型能读英文词）；需要时在设置里改 textLang。
+  const textLangV2 = lang === 'mixed' ? 'zh' : lang;
+  const textLangV1 = lang === 'mixed' ? 'auto' : lang;
+  const promptLang = String(s.ttsHttpPromptLang || 'zh');
   const url = mode === 'openai' ? `${base}/audio/speech` : mode === 'gsv1' ? `${base}/` : `${base}/tts`;
   const body = mode === 'openai'
     ? {
@@ -2476,17 +2506,17 @@ async function httpTts(text, speed) {
           // GPT-SoVITS api.py（v1），也是 MamboTTS 使用的本地网关协议
           refer_wav_path: String(s.ttsHttpRefAudio || ''),
           prompt_text: String(s.ttsHttpPromptText || ''),
-          prompt_language: lang,
+          prompt_language: promptLang,
           text,
-          text_language: lang,
+          text_language: textLangV1,
           cut_punc: '。！？；!?;,.',
           speed: Number(speed) || 1,
         }
       : {
           text,
-          text_lang: lang,
+          text_lang: textLangV2,
           ref_audio_path: String(s.ttsHttpRefAudio || ''),
-          prompt_lang: lang,
+          prompt_lang: promptLang,
           prompt_text: String(s.ttsHttpPromptText || ''),
           text_split_method: 'cut5',
           media_type: 'wav',
@@ -2498,12 +2528,22 @@ async function httpTts(text, speed) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    redirect: 'error',
     signal: AbortSignal.timeout(90000),
   });
   if (!res.ok) throw new Error(`本地 TTS 返回 HTTP ${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.length < 44) throw new Error('本地 TTS 没有返回有效音频');
-  return { wav: buf.toString('base64'), bytes: buf.length, ms: Date.now() - started, engine: 'http' };
+  return { wav: buf.toString('base64'), bytes: buf.length, ms: Date.now() - started, engine: 'http', lang: textMode };
+}
+
+/** HTTP 引擎失败时的 CPU 回退：Kokoro → Piper → 系统语音（与 preferredTts 的 auto 分支一致）。 */
+function cpuFallbackEngine() {
+  const hasKokoro = Boolean(kokoroDir() && nodeBinary());
+  const hasPiper = Boolean(resolveVoice() && nodeBinary());
+  if (hasKokoro) return 'kokoro';
+  if (hasPiper) return 'piper';
+  return 'system';
 }
 
 async function ttsSay(payload) {
@@ -2512,7 +2552,8 @@ async function ttsSay(payload) {
   const speed = Number(payload?.speed) || 1;
   const zhSpeed = Number(payload?.zhSpeed) || speed;
   const settings = loadConfig().settings;
-  const engine = preferredTts();
+  // 内部回退时可显式指定 CPU 引擎（payload.forceEngine），用户配置里的引擎不动。
+  const engine = String(payload?.forceEngine || '') || preferredTts();
   const cacheLimit = Math.max(0, Math.min(512, Number(settings.ttsCacheMb) || 96)) * 1024 * 1024;
   if (ttsCache.limit !== cacheLimit) ttsCache.setLimit(cacheLimit);
 
@@ -2531,14 +2572,15 @@ async function ttsSay(payload) {
   if (engine === 'http') {
     try {
       const out = await httpTts(text, speed);
-      return { ok: true, engine: 'http', voice: String(settings.ttsHttpUrl || ''), ms: out.ms, wav: out.wav, bytes: out.bytes };
+      return { ok: true, engine: 'http', route: 'http', voice: String(settings.ttsHttpUrl || ''), ms: out.ms, wav: out.wav, bytes: out.bytes };
     } catch (error) {
-      try {
-        const fallback = await ttsRequestWithRetry(zhEngine === 'zhvits' ? 'zhvits' : 'piper', { text, speed });
-        return { ok: true, engine: zhEngine === 'zhvits' ? 'zhvits' : 'piper', voice: '', sampleRate: fallback.sampleRate, seconds: fallback.seconds, ms: fallback.ms, wav: fallback.wav, degraded: sanitize(error?.message || error) };
-      } catch {
-        return { ok: false, message: sanitize(error?.message || error) };
-      }
+      const reason = sanitize(error?.message || error);
+      const cpu = cpuFallbackEngine();
+      if (!cpu || payload?._httpTried) return { ok: false, message: reason };
+      // 回退到 CPU 走完整路由（含混句拆分的 zhvits/piper 组合），避免把整句混读塞给只支持英文的引擎。
+      const fb = await ttsSay({ ...payload, forceEngine: cpu, _httpTried: true });
+      if (!fb.ok) return fb;
+      return { ...fb, degraded: reason, requestedEngine: 'http' };
     }
   }
 
@@ -2568,7 +2610,7 @@ async function ttsSay(payload) {
       if (kind === 'piper' && run.lang === 'zh') {
         return { failed: true, message: 'piper 音色不支持中文' };
       }
-      const runSpeed = run.lang === 'zh' ? zhSpeed : speed;
+      const runSpeed = run.whole ? speed : (run.lang === 'zh' ? zhSpeed : speed);
       const piece = run.text.trim();
       const sid = sidFor(kind, run.lang);
       if (payload?.noCache) {
@@ -2610,6 +2652,25 @@ async function ttsSay(payload) {
     const hasZh = runs.some((r) => r.lang === 'zh');
     const hasEn = runs.some((r) => r.lang === 'en');
     const needSplit = (hasZh && hasEn) || (hasZh && zhEngine !== engine);
+
+    // 统一音色档（Matcha）：整句只合成一次，不按字形拆中英，也不在句内加固定语种停顿；统一档只用英文语速一个速度。
+    if (engine === 'matcha') {
+      const out = await synthRun({ lang: textLangOf(text), text, whole: true });
+      if (out.failed) return { ok: false, code: 'zh-unsupported', message: out.message };
+      return {
+        ok: true,
+        engine: 'matcha',
+        route: 'whole',
+        voice: 'matcha-zh-en',
+        sampleRate: out.sampleRate,
+        seconds: out.seconds,
+        ms: Date.now() - started,
+        wav: out.wav,
+        cached: Boolean(out.cached),
+        loadMs: out.loadMs ?? 0,
+        inferMs: out.inferMs ?? 0,
+      };
+    }
 
     if (needSplit) {
       const parts = [];

@@ -75,8 +75,9 @@ Write-Host ''
 Write-Host "模型目录: $Dest"
 $missing = $required | Where-Object { -not (Test-Path (Join-Path $Dest $_)) }
 if ($missing) {
-  Write-Warning ("还缺必需模型: " + ($missing -join ', ') + '（用 -Set core 或 -Set all 再跑一次）')
+  Write-Host ''
+  Write-Host ("还缺必需模型: " + ($missing -join ', ') + '（用 -Set core 或 -Set all 再跑一次）')
+  exit 1
 }
-else {
-  Write-Host '必需模型已齐全，可以启动 EnglishOralTutor。'
-}
+Write-Host '必需模型已齐全，可以启动 EnglishOralTutor。'
+exit 0
