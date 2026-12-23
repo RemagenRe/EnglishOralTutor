@@ -843,6 +843,32 @@ function polishWav(base64, options = {}) {
   return { wav: out.toString('base64'), seconds: len / rate, trimLeadMs: Math.round((first - from) / rate * 1000), trimTailMs: Math.round((to - last) / rate * 1000) };
 }
 
+/**
+ * 去首尾静音 + 4 ms 边缘淡入淡出（只用于不同引擎拼接的经典档，docs/02 §4）：
+ * 阈值 0.006，单端最多裁 80 ms（且不超过片长 25%），避免切到辅音起音/尾音；统一音色整句不走这里。
+ */
+function trimJoinEdge(chunk, sampleRate) {
+  const n = Math.floor(chunk.length / 2);
+  if (process.env.TUTOR_JOIN_TRIM === '0' || n < Math.floor(sampleRate * 0.05)) return chunk;
+  const maxTrim = Math.min(Math.floor(sampleRate * 0.08), Math.floor(n * 0.25));
+  const thr = Math.round(0.006 * 32768);
+  let start = 0;
+  while (start < maxTrim && Math.abs(chunk.readInt16LE(start * 2)) < thr) start += 1;
+  let end = n;
+  while (n - end < maxTrim && Math.abs(chunk.readInt16LE((end - 1) * 2)) < thr) end -= 1;
+  if (end <= start) return chunk;
+  const out = Buffer.from(chunk.subarray(start * 2, end * 2));
+  const fade = Math.min(Math.floor(out.length / 4), Math.floor(sampleRate * 0.004));
+  const samples = Math.floor(out.length / 2);
+  for (let i = 0; i < fade; i += 1) {
+    const k = i / fade;
+    out.writeInt16LE(Math.round(out.readInt16LE(i * 2) * k), i * 2);
+    const j = samples - 1 - i;
+    out.writeInt16LE(Math.round(out.readInt16LE(j * 2) * k), j * 2);
+  }
+  return out;
+}
+
 /** 合并多段 WAV（16-bit 单声道，同采样率）：解析 PCM 后拼接，片段间留 gapMs 静音。 */
 function concatWavs(parts, gapMs = 180) {
   const pcmChunks = [];
@@ -851,7 +877,7 @@ function concatWavs(parts, gapMs = 180) {
     const buf = part.pcm;
     if (!buf || buf.length < 44) continue;
     sampleRate = part.sampleRate || sampleRate;
-    pcmChunks.push(buf.subarray(44));
+    pcmChunks.push(trimJoinEdge(buf.subarray(44), sampleRate));
   }
   const gap = Buffer.alloc(Math.round(sampleRate * (gapMs / 1000)) * 2);
   const body = [];

@@ -246,3 +246,17 @@ test('splitSentences: 英文标点、缩写、数字、中文句号', async () =
   assert.deepEqual(splitSentences('').map((s) => s.text), []);
   assert.deepEqual(splitSentences('嗯。').map((s) => s.text), ['嗯。']);
 });
+
+test('splitSentences: 点分缩写 / 域名 / 版本号不误切', async () => {
+  const { splitSentences } = await import('../dist-core/segments.js');
+  const us = splitSentences('The U.S. and the U.K. signed it. Then they left.');
+  assert.equal(us.length, 2, JSON.stringify(us));
+  assert.match(us[0].text, /U\.S\./);
+  const url = splitSentences('Open www.example.com for details. Then read on.');
+  assert.equal(url.length, 2, JSON.stringify(url));
+  assert.match(url[0].text, /www\.example\.com/);
+  const ver = splitSentences('Install version 2.0 first. Then restart.');
+  assert.equal(ver.length, 2, JSON.stringify(ver));
+  const time = splitSentences('We met at 3.5 p.m. near the park. It was late.');
+  assert.equal(time.length, 2, JSON.stringify(time));
+});

@@ -6,7 +6,11 @@ export interface Sentence {
 
 const TERMINATORS = new Set(['.', '!', '?', '。', '！', '？', '…']);
 /** 句点后仍属于同一句的常见缩写。 */
-const ABBREVIATIONS = ['Mr.', 'Mrs.', 'Ms.', 'Dr.', 'Prof.', 'St.', 'vs.', 'etc.', 'e.g.', 'i.e.', 'Jr.', 'Sr.'];
+const ABBREVIATIONS = ['Mr.', 'Mrs.', 'Ms.', 'Dr.', 'Prof.', 'St.', 'vs.', 'etc.', 'e.g.', 'i.e.', 'Jr.', 'Sr.', 'No.', 'Fig.', 'Inc.', 'Ltd.', 'Ph.D.'];
+/** 点分缩写/首字母（至少两段）：U.S.、U.K.、a.m.、p.m.、B.A.…；单个 "it." 不算。 */
+const DOTTED_ACRONYM = /^(?:[A-Za-z]{1,3}\.){2,}$/;
+/** 域名/网址结尾的常见 TLD：www.example.com、api.github.com 等句子中点号不切分。 */
+const URL_TLD = /\.(?:com|org|net|edu|gov|io|ai|dev|app|cn|co|me|info|xyz)$/i;
 
 /**
  * 把一段朗读文本切成句子，供"逐句朗读 + 高亮"使用。
@@ -40,6 +44,8 @@ export function splitSentences(text: string): Sentence[] {
       let s = i;
       while (s > start && /[A-Za-z.]/.test(raw[s - 1])) s -= 1;
       const word = raw.slice(s, i + 1);
+      if (DOTTED_ACRONYM.test(word)) return true;
+      if (URL_TLD.test(word)) return true;
       return ABBREVIATIONS.some((abbr) => word.toLowerCase() === abbr.toLowerCase());
     })();
     const isDecimal = ch === '.' && /\d/.test(raw[i - 1] ?? '') && /\d/.test(raw[i + 1] ?? '');
