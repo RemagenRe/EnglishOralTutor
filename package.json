@@ -2,7 +2,7 @@
   "name": "english-oral-tutor",
   "version": "1.0.0",
   "description": "English Oral Tutor - 本地离线的 AI 一对一口语陪练（Windows 桌面端）",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",

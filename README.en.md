@@ -60,7 +60,7 @@ Adjust `build.extraResources` in `package.json` if `node.exe` is not at `C:/Prog
 
 ## License and third parties
 
-- Source license: see `LICENSE`.
+- Source license: MIT (see `LICENSE`).
 - Dependencies and model sources/licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Model zips are served from Releases and follow their upstream model cards; `models.manifest.json` lists sizes, SHA-256 and license notes.
 

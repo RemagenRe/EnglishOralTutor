@@ -99,7 +99,7 @@ docs\            使用说明等
 
 ## 许可与第三方
 
-- 源码许可：见 `LICENSE`。
+- 源码许可：MIT（见 `LICENSE`）。
 - 依赖与模型来源、许可：见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 模型权重通过 Release 的模型 zip 分发，各自遵循上游模型卡；`espeak-ng-data`（GPL-3.0）随 Kokoro / Piper / Matcha 模型目录分发。
 
