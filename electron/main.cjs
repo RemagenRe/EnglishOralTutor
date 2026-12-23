@@ -1165,6 +1165,9 @@ app.whenReady().then(async () => {
             // 模拟自动识别跑偏成中文，走与 asr:transcribe 相同的 relanguageIfNeeded 分支。
             const sim = await relanguageIfNeeded(slot, pcm, '我工作在数据处理。');
             log(`QA_LANG handler-${c.name} lid=${sim.lid} relanged=${sim.relanged} text="${clean(sim.text)}"`);
+            // 走真实的 asrTranscribe：核对 ms 含 LID/重跑（ms >= decodeMs）且返回字段齐。
+            const ipc = await asrTranscribe({ samples: pcm, engine: 'qwen3' });
+            log(`QA_LANG ipc-${c.name} ok=${ipc.ok} decodeMs=${ipc.decodeMs} totalMs=${ipc.ms} lidIncluded=${Number(ipc.ms) >= Number(ipc.decodeMs)} relanged=${ipc.relanged} needsConfirm=${ipc.needsConfirm} text="${clean(ipc.text)}"`);
           }
         }
         log(`QA_LANG_DONE lidLoadMs=${lidLoadMs}`);
@@ -1774,12 +1777,15 @@ async function phonemeAssessInternal(payload) {
             expected: manifest.tokens[ph.expected],
             alt: manifest.tokens[alt],
             frames: ph.frames,
+            totalFrames: T,
             pathMargin: Number(ph.margin.toFixed(3)),
             seqMargin: Number(c.margin.toFixed(3)),
+            // docs/03 §5：按同一段音频的总帧数归一化 M/T，便于跨录音比较（仍只是诊断量，不是概率）。
+            seqMarginPerFrame: Number((c.margin / Math.max(1, T)).toFixed(4)),
           });
         }
         contrast = notes;
-        logTtsSync(`PHONEME_CONTRAST ${notes.slice(0, 4).map((n) => `${n.expected}/${n.alt}:path=${n.pathMargin},seq=${n.seqMargin}`).join(' | ')}`);
+        logTtsSync(`PHONEME_CONTRAST ${notes.slice(0, 4).map((n) => `${n.expected}/${n.alt}:path=${n.pathMargin},seq=${n.seqMargin},seqPerFrame=${n.seqMarginPerFrame}`).join(' | ')}`);
       } catch (error) {
         logTtsSync(`PHONEME_CONTRAST_FAIL ${sanitize(error?.message || error)}`);
       }
@@ -2034,8 +2040,7 @@ async function relanguageIfNeeded(slot, pcm, autoText) {
   }
 }
 
-ipcMain.handle('asr:transcribe', async (event, payload) => {
-  trusted(event);
+async function asrTranscribe(payload) {
   const started = Date.now();
   try {
     const samples = payload?.samples;
@@ -2046,28 +2051,36 @@ ipcMain.handle('asr:transcribe', async (event, payload) => {
     const pcm = Float32Array.from(samples);
     const out = transcribePcm(slot, pcm);
     let text = out.text;
-    const ms = Date.now() - started;
-    logTtsSync(`ASR_DECODE engine=${slot.engine} dur=${(pcm.length / 16000).toFixed(1)}s chunks=${out.chunks} ms=${ms} len=${text.length}`);
+    // 识别耗时：decodeMs 只算首轮解码；ms 是包含 LID 判定/强制英文重跑的总耗时（从调用到返回）。
+    const decodeMs = Date.now() - started;
+    logTtsSync(`ASR_DECODE engine=${slot.engine} dur=${(pcm.length / 16000).toFixed(1)}s chunks=${out.chunks} ms=${decodeMs} len=${text.length}`);
     if (!text) {
-      return { ok: false, empty: true, engine: slot.engine, ms, chunks: out.chunks, message: '没有识别到语音：请靠近麦克风、说完整句子后重试' };
+      return { ok: false, empty: true, engine: slot.engine, ms: decodeMs, decodeMs, chunks: out.chunks, message: '没有识别到语音：请靠近麦克风、说完整句子后重试' };
     }
     // 语言纠偏：qwen3 自动模式偶尔把英文语音转成中文；用 LID 判语音语言，若判为非中文则强制 English 重跑。
     // 只有 LID=en 才自动采用；其它非中文语种只给候选（needsConfirm=true，界面让用户确认）。
     const relang = await relanguageIfNeeded(slot, pcm, text);
     text = relang.text;
     const relanged = relang.relanged;
+    const totalMs = Date.now() - started;
+    logTtsSync(`ASR_TOTAL engine=${slot.engine} decodeMs=${decodeMs} totalMs=${totalMs} lid=${relang.lid || ''} relanged=${relanged} needsConfirm=${Boolean(relang.needsConfirm)}`);
     const stats = audioStats(pcm, text);
     // 普通聊天默认只用单 ASR（qwen3）；第二识别引擎改为显式诊断开关，避免每轮 CPU 竞争。
     const alt = loadConfig().settings.diagnosticSecondAsr === true ? await altAsrNote(slot.engine, pcm, text) : null;
     const acoustic = { engine: slot.engine, ...stats, ...(alt || {}) };
     logTtsSync(`ASR_ACOUSTIC engine=${acoustic.engine} dur=${stats.durationSec}s wpm=${stats.wordsPerMinute} voiced=${stats.voicedRatio} pauses=${stats.longPauses}${alt ? ` altDiffs=${(alt.diffs || []).length}` : ''}`);
     return {
-      ok: true, text, engine: slot.engine, ms, chunks: out.chunks, relanged, acoustic, modelDir: slot.dir,
+      ok: true, text, engine: slot.engine, ms: totalMs, decodeMs, chunks: out.chunks, relanged, acoustic, modelDir: slot.dir,
       candidate: relang.candidate || '', needsConfirm: Boolean(relang.needsConfirm), originalText: relang.relanged ? String(relang.original || '') : '',
     };
   } catch (error) {
     return { ok: false, message: sanitize(error?.message || error), ms: Date.now() - started };
   }
+}
+
+ipcMain.handle('asr:transcribe', (event, payload) => {
+  trusted(event);
+  return asrTranscribe(payload);
 });
 
 /** 只在本机执行 nvidia-smi，判断「需要 GPU 的引擎」能不能启用。 */

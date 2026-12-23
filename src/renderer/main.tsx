@@ -1973,6 +1973,9 @@ function SettingsPanel(props: {
                 <p className="muted small">
                   Key 经系统加密保存在本机，不写入配置文件、日志与归档。每个回合会绑定当前档位快照，切换档位不影响历史。
                 </p>
+                <p className="muted small">
+                  本轮发送给 LLM 的内容：转写文字 + 对话上下文 + 教学反馈；不发送音频、录音或 Key。
+                </p>
               </div>
             </div>
           )}
