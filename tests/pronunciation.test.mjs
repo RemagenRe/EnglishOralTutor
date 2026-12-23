@@ -217,3 +217,28 @@ test('pron: CTC 序列对比方向与非法替换', async () => {
   assert.throws(() => ctcContrast([[1, 2, 3]].map((r) => logSoftmax([r])[0]), [1], 0, 0, 0));
   assert.throws(() => ctcContrast([[1, 2, 3]].map((r) => logSoftmax([r])[0]), [1], 1, 2, 0));
 });
+
+test('pron: zscore 归一化（均值0方差1，常量拒绝）', async () => {
+  const { zscorePcm } = await import('../dist-core/pronunciation.js');
+  const pcm = Float32Array.from([0.1, 0.2, 0.3, 0.4]);
+  const z = zscorePcm(pcm);
+  const mean = z.reduce((a, b) => a + b, 0) / z.length;
+  const varr = z.reduce((a, b) => a + (b - mean) ** 2, 0) / z.length;
+  assert.ok(Math.abs(mean) < 1e-5);
+  assert.ok(Math.abs(varr - 1) < 1e-2);
+  assert.throws(() => zscorePcm(new Float32Array(10)), /constant audio/);
+});
+
+test('pron: 证据白名单按绑定字段放行', async () => {
+  const { approveEvidence } = await import('../dist-core/pronunciation.js');
+  const binding = { sessionId: 's', turnId: 't', targetId: 'very_v_b', audioHash: 'a', pipelineHash: 'p', modelHash: 'm', calibrationVersion: 'c1' };
+  const policy = { enabled: true, validatedPipeline: 'p', calibrationVersion: 'c1', minConfidence: 0.8 };
+  const ev = { id: 't:0', turnId: 't', audioHash: 'a', word: 'very', expectedPhone: 'v', competingPhone: 'b', startSec: 0.1, endSec: 0.2, margin: -1.2, status: 'possible_difference', modelHash: 'm', calibrationVersion: 'c1', sessionId: 's', targetId: 'very_v_b', pipelineHash: 'p', confidence: 0.9, qualityPassed: true, contentConfirmed: true };
+  assert.equal(approveEvidence([ev], binding, policy).length, 1);
+  assert.equal(approveEvidence([ev], { ...binding, pipelineHash: 'other' }, policy).length, 0);
+  assert.equal(approveEvidence([ev], binding, { ...policy, enabled: false }).length, 0);
+  assert.equal(approveEvidence([ev], binding, { ...policy, minConfidence: 0.95 }).length, 0);
+  assert.equal(approveEvidence([{ ...ev, contentConfirmed: false }], binding, policy).length, 0);
+  assert.equal(approveEvidence([{ ...ev, sessionId: 'other' }], binding, policy).length, 0);
+  assert.equal(approveEvidence([{ ...ev, competingPhone: 'v' }], binding, policy).length, 0);
+});

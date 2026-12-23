@@ -1727,7 +1727,13 @@ async function phonemeAssessInternal(payload) {
       return { status: 'retry', reason: '没有听到目标词，请按示范再读一遍', turnId, evidence: [], quality, content: content.mode, reference: { text: ref.referenceText } };
     }
     const contentConfirmed = content.state === 'confirmed';
-    const b64 = Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength).toString('base64');
+    // 模型输入归一化：按 manifest.normalization（当前 wav2vec2 CTC 为 zscore）；可用 TUTOR_PHONEME_NORM=none|zscore 做对照。
+    const normMode = String(process.env.TUTOR_PHONEME_NORM || manifest.normalization || 'none');
+    let inferPcm = pcm;
+    if (normMode === 'zscore') {
+      try { inferPcm = coreMod.zscorePcm(pcm); } catch (error) { return { status: 'unavailable', reason: 'constant audio', turnId, evidence: [], quality }; }
+    }
+    const b64 = Buffer.from(inferPcm.buffer, inferPcm.byteOffset, inferPcm.byteLength).toString('base64');
     const res = await phonemeRequest({ action: 'infer', pcm: b64 });
     const logitsBuf = Buffer.from(res.logits, 'base64');
     const flat = new Float32Array(logitsBuf.buffer.slice(logitsBuf.byteOffset, logitsBuf.byteOffset + logitsBuf.length));

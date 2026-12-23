@@ -110,6 +110,10 @@ test('controller: 纠错开关与复述判断', () => {
   assert.equal(detectResumeCorrections('可以继续纠错了'), true);
   assert.equal(repeatedTarget('I play twice a week.', 'i play twice a week'), true);
   assert.equal(repeatedTarget('I play twice a week.', 'basketball'), false);
+  // 整词匹配：子串不算（display / twicer / weekday 不算 play / twice / week）
+  assert.equal(repeatedTarget('I play twice a week.', 'display twicer weekday'), false);
+  assert.equal(repeatedTarget('I play twice a week.', 'i like to play football'), false);
+  assert.equal(repeatedTarget('I play twice a week.', 'I play twice a week'), true);
 });
 
 test('controller: 一次性中文不改持久偏好，持久请求才改', () => {

@@ -76,12 +76,13 @@ export function detectRetryRequest(text: string): boolean {
   return /(我|再)(来|试)(一次|一遍)?|跟读|repeat (after|it)|let me try/i.test(String(text ?? ''));
 }
 
-/** 判断用户是否大致复述了示范句（用于把 practice 从 repeat 推回 conversation）。 */
+/** 判断用户是否大致复述了示范句（用于把 practice 从 repeat 推回 conversation）。
+ *  整词比较（不再用子串 includes：display 不算 play）。 */
 export function repeatedTarget(target: string, transcript: string): boolean {
-  const words = String(target ?? '').toLowerCase().match(/[a-z']+/g) || [];
+  const words = String(target ?? '').toLowerCase().match(/[a-z]+(?:'[a-z]+)*/g) || [];
   if (words.length < 3) return false;
-  const said = String(transcript ?? '').toLowerCase();
-  const hit = words.filter((w) => said.includes(w)).length;
+  const said = new Set(String(transcript ?? '').toLowerCase().match(/[a-z]+(?:'[a-z]+)*/g) || []);
+  const hit = words.filter((w) => said.has(w)).length;
   return hit / words.length >= 0.6;
 }
 

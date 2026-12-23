@@ -765,6 +765,7 @@ function App() {
     recorderRef.current = null;
     chunksRef.current = [];
     teardownCapture();
+    pendingAssessmentRef.current = null;
     setPhase('idle');
     setRecSeconds(0);
   }, [teardownCapture]);
@@ -1172,6 +1173,7 @@ function App() {
 
   const resetSession = useCallback(() => {
     stopSpeaking();
+    pendingAssessmentRef.current = null;
     setArchived(false);
     setTurns([]);
     setSession(null);

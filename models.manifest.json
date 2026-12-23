@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "release": "v1.0.0",
+  "generated": "2026-12-23",
+  "note": "模型 zip 为 GitHub Release 资产；解压后顶层目录名 = dir。license 只是来源记录，分发前请按 THIRD_PARTY_NOTICES.md 核对。",
+  "models": [
+    {
+      "zip": "models-kokoro-multi-lang-v1_0.zip",
+      "dir": "kokoro-multi-lang-v1_0",
+      "bytes": 345305748,
+      "sha256": "9f2ea0a9ef0a4da12be23c5a1f08386232bf6323894bc192ca9ba0d190fd72ae",
+      "required": true,
+      "license": "Apache-2.0 (hexgrad/Kokoro-82M; includes espeak-ng-data GPL-3.0)"
+    },
+    {
+      "zip": "models-matcha-icefall-zh-en.zip",
+      "dir": "matcha-icefall-zh-en",
+      "bytes": 129311008,
+      "sha256": "423e67de52b1a9e7ff5b4d504227c11bfaec9d161f4988360e366f0fca973e89",
+      "required": false,
+      "license": "unverified-upstream-check-before-redistribution (includes espeak-ng-data GPL-3.0)"
+    },
+    {
+      "zip": "models-phoneme-w2v2-espeak.zip",
+      "dir": "phoneme-w2v2-espeak",
+      "bytes": 203527166,
+      "sha256": "7693fe86689e1436ceea00e0f55adb4906df01d45d2eddb01d48f424abfeda97",
+      "required": false,
+      "license": "Apache-2.0 (manifest.json)"
+    },
+    {
+      "zip": "models-qwen3-asr-0.6b-int8.zip",
+      "dir": "qwen3-asr-0.6b-int8",
+      "bytes": 844770815,
+      "sha256": "194005f3e8c6a6be5a63c5870716c5b84048defdd2700004568ae6d5e6b167e3",
+      "required": true,
+      "license": "unverified-upstream-check-before-redistribution"
+    },
+    {
+      "zip": "models-vits-piper-en_US-lessac-medium.zip",
+      "dir": "vits-piper-en_US-lessac-medium",
+      "bytes": 67467381,
+      "sha256": "5579e6b981e45d79c70360cd240ea21a5acc13bb7de79b57b3f28bf9a8318134",
+      "required": false,
+      "license": "unverified-upstream-check-before-redistribution (includes espeak-ng-data GPL-3.0)"
+    },
+    {
+      "zip": "models-vits-zh-aishell3.zip",
+      "dir": "vits-zh-aishell3",
+      "bytes": 113012888,
+      "sha256": "4c8ff9d70f8df8a89edbfdee201207a7744cb5dad9c4a869d36e8c962004d69c",
+      "required": false,
+      "license": "Apache-2.0 (repo stated)"
+    },
+    {
+      "zip": "models-vits-zh-chaowen.zip",
+      "dir": "vits-zh-chaowen",
+      "bytes": 58994730,
+      "sha256": "d472e712bb1aca5f8a6a69d0b7e00c68e842ab77f984545c527c130f069833e8",
+      "required": false,
+      "license": "CC0 (model card stated)"
+    },
+    {
+      "zip": "models-vits-zh-hf-theresa.zip",
+      "dir": "vits-zh-hf-theresa",
+      "bytes": 118848584,
+      "sha256": "1641377ba9f0975960900403ad75dbd4ae9f66de80bc5574a70dca1aa631bb44",
+      "required": true,
+      "license": "unverified-upstream-check-before-redistribution"
+    },
+    {
+      "zip": "models-whisper-tiny-lid.zip",
+      "dir": "whisper-tiny-lid",
+      "bytes": 60121332,
+      "sha256": "c5ff8ccfe4813c86848e537e72b304e84c05210af3810245a72a319dfd128a3a",
+      "required": true,
+      "license": "MIT (openai/whisper-tiny)"
+    }
+  ]
+}

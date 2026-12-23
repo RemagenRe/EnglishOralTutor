@@ -59,6 +59,52 @@ export interface PronunciationEvidence {
   status: 'possible_difference';
   modelHash: string;
   calibrationVersion: string;
+  /** 证据放行（approveEvidence）用的绑定字段：只有本轮、已校准、字段一致的证据才能进对话。 */
+  sessionId?: string;
+  targetId?: string;
+  pipelineHash?: string;
+  confidence?: number;
+  qualityPassed?: boolean;
+  contentConfirmed?: boolean;
+}
+
+/** 证据放行的绑定上下文（本轮 session/turn/target/audio/pipeline/model/calibration）。 */
+export interface EvidenceBinding {
+  sessionId: string;
+  turnId: string;
+  targetId: string;
+  audioHash: string;
+  pipelineHash: string;
+  modelHash: string;
+  calibrationVersion: string;
+}
+
+export interface EvidencePolicy {
+  enabled: boolean;
+  validatedPipeline: string;
+  calibrationVersion: string;
+  minConfidence: number;
+}
+
+/**
+ * 证据白名单（移植自升级包 framework/acoustics.mjs 的 approveEvidence）：
+ * 策略未启用 / 管道或校准版本不一致 / 缺少绑定字段 / 置信度不足 / 字段不全 → 返回空数组。
+ * 没有通过校准与绑定时，任何“发音错误”都不能进入 LLM 或界面。
+ */
+export function approveEvidence(evidence: PronunciationEvidence[], binding: EvidenceBinding, policy: EvidencePolicy): PronunciationEvidence[] {
+  if (!policy || policy.enabled !== true || typeof policy.validatedPipeline !== 'string' || !policy.validatedPipeline
+    || typeof policy.calibrationVersion !== 'string' || !policy.calibrationVersion
+    || !Number.isFinite(policy.minConfidence) || policy.minConfidence < 0 || policy.minConfidence > 1) return [];
+  if (binding.pipelineHash !== policy.validatedPipeline || binding.calibrationVersion !== policy.calibrationVersion) return [];
+  const fields: (keyof EvidenceBinding)[] = ['sessionId', 'turnId', 'targetId', 'audioHash', 'pipelineHash', 'modelHash', 'calibrationVersion'];
+  if (fields.some((k) => typeof binding[k] !== 'string' || !binding[k])) return [];
+  return (evidence || []).filter((e) => e.status === 'possible_difference' && e.qualityPassed === true && e.contentConfirmed === true
+    && fields.every((k) => (e as unknown as Record<string, unknown>)[k] === binding[k])
+    && typeof e.id === 'string' && e.id !== ''
+    && typeof e.expectedPhone === 'string' && e.expectedPhone !== ''
+    && typeof e.competingPhone === 'string' && e.competingPhone !== '' && e.competingPhone !== e.expectedPhone
+    && Number.isFinite(e.startSec) && Number.isFinite(e.endSec) && e.startSec >= 0 && e.endSec > e.startSec
+    && Number.isFinite(e.confidence) && (e.confidence as number) >= policy.minConfidence && (e.confidence as number) <= 1);
 }
 
 export interface CalibrationThreshold {
@@ -100,6 +146,22 @@ export function clampPcm(samples: ArrayLike<number>): Float32Array {
     const x = Number(samples[i]);
     out[i] = Number.isFinite(x) ? Math.max(-1, Math.min(1, x)) : 0;
   }
+  return out;
+}
+
+/** z-score 归一化（acoustics 规范）：均值 0、方差 1；常量音频直接拒绝。 */
+export function zscorePcm(pcm: Float32Array): Float32Array {
+  if (!(pcm instanceof Float32Array) || !pcm.length) throw new Error('bad PCM');
+  let mean = 0;
+  for (let i = 0; i < pcm.length; i += 1) mean += pcm[i];
+  mean /= pcm.length;
+  let variance = 0;
+  for (let i = 0; i < pcm.length; i += 1) { const d = pcm[i] - mean; variance += d * d; }
+  variance /= pcm.length;
+  if (!(variance >= 1e-10)) throw new Error('constant audio');
+  const scale = Math.sqrt(variance + 1e-7);
+  const out = new Float32Array(pcm.length);
+  for (let i = 0; i < pcm.length; i += 1) out[i] = (pcm[i] - mean) / scale;
   return out;
 }
 
